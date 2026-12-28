@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BloxHub</title>
+    <style>
+        /* Reset & Base Styles */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-dark: #1e2024;
+            --bg-surface: #282b30;
+            --bg-surface-hover: #32363c;
+            --text-main: #ffffff;
+            --text-muted: #9ca3af;
+            --accent: #00c3e3;
+            --accent-hover: #00a9c6;
+            --border-subtle: rgba(255, 255, 255, 0.1);
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background: radial-gradient(circle at 50% 45%, #262930 0%, #1e2024 70%);
+        }
+
+        /* Minimalist Top Bar */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 28px 48px;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+            user-select: none;
+        }
+
+        .brand span {
+            color: var(--accent);
+        }
+
+        .clock {
+            font-size: 1.15rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: rgba(255, 255, 255, 0.85);
+            user-select: none;
+        }
+
+        /* Main Area */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            width: 100%;
+            overflow: hidden;
+            padding-bottom: 48px;
+        }
+
+        .selected-header {
+            padding: 0 64px;
+            margin-bottom: 24px;
+            min-height: 44px;
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+        }
+
+        .selected-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: -0.01em;
+            transition: opacity 0.2s ease;
+        }
+
+        .selected-category {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        /* Horizontal Switch-Style Game Row */
+        .game-row {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 24px;
+            padding: 24px 64px 36px 64px;
+            overflow-x: auto;
+            overflow-y: visible;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .game-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Game Tiles */
+        .game-tile {
+            position: relative;
+            flex: 0 0 auto;
+            width: 220px;
+            height: 220px;
+            border-radius: 18px;
+            border: 4px solid transparent;
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.22s ease,
+                        box-shadow 0.22s ease,
+                        opacity 0.22s ease;
+            opacity: 0.88;
+            outline: none;
+            background: #282b30;
+        }
+
+        .game-tile:hover {
+            opacity: 1;
+            transform: translateY(-4px);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 2px rgba(0, 195, 227, 0.55), 0 0 24px rgba(0, 195, 227, 0.45), 0 18px 36px rgba(0, 0, 0, 0.55);
+            }
+            50% {
+                box-shadow: 0 0 0 3px rgba(0, 195, 227, 0.9), 0 0 34px rgba(0, 195, 227, 0.7), 0 18px 36px rgba(0, 0, 0, 0.55);
+            }
+        }
+
+        .game-tile.selected {
+            opacity: 1;
+            transform: scale(1.09);
+            border-color: var(--accent);
+            animation: pulseGlow 2s infinite ease-in-out;
+            z-index: 2;
+        }
+
+        .tile-art {
+            width: 58%;
+            height: 58%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+        }
+
+        .tile-art svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .tile-badge {
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.92);
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+            pointer-events: none;
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(12, 13, 16, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-card {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+            transform: scale(0.95);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .modal-overlay.open .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            position: relative;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .modal-header-art {
+            width: 100px;
+            height: 100px;
+            filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.4));
+        }
+
+        .modal-header-art svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .modal-header-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(40, 43, 48, 1) 0%, rgba(40, 43, 48, 0.15) 60%, transparent 100%);
+        }
+
+        .modal-title-wrap {
+            position: absolute;
+            left: 24px;
+            right: 24px;
+            bottom: 14px;
+            z-index: 2;
+        }
+
+        .modal-title {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.02em;
+        }
+
+        .modal-subtitle {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.78);
+            margin-top: 2px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.45);
+            color: #ffffff;
+            font-size: 1.25rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 3;
+            transition: background 0.18s ease, transform 0.18s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(0, 0, 0, 0.75);
+            transform: scale(1.06);
+        }
+
+        .modal-body {
+            padding: 18px 24px 26px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .qr-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.22);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 16px 24px;
+            width: 100%;
+        }
+
+        .qr-frame {
+            width: 168px;
+            height: 168px;
+            background: #ffffff;
+            border: 4px solid #ffffff;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+
+        .qr-frame img {
+            width: 160px;
+            height: 160px;
+            display: block;
+        }
+
+        .qr-caption {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.18s ease, transform 0.15s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: #0b1920;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-surface-hover);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .btn-secondary:hover {
+            background-color: #3d424a;
+        }
+
+        /* Responsive Tweaks */
+        @media (max-width: 640px) {
+            header {
+                padding: 20px 24px;
+            }
+            .selected-header {
+                padding: 0 24px;
+                margin-bottom: 16px;
+            }
+            .selected-title {
+                font-size: 1.4rem;
+            }
+            .game-row {
+                padding: 20px 24px 32px 24px;
+                gap: 16px;
+            }
+            .game-tile {
+                width: 170px;
+                height: 170px;
+            }
+            .modal-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Minimalist Top Bar -->
+    <header>
+        <div class="brand">Blox<span>Hub</span></div>
+        <div id="clock" class="clock">--:--</div>
+    </header>
+
+    <!-- Main Switch-Style Horizontal Row -->
+    <main>
+        <div class="selected-header">
+            <h1 id="selectedTitle" class="selected-title">Brookhaven RP</h1>
+            <span id="selectedCategory" class="selected-category">Roleplay</span>
+        </div>
+
+        <div id="gameRow" class="game-row" role="list" aria-label="Games list"></div>
+    </main>
+
+    <!-- Interactive Game Modal -->
+    <div id="gameModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card" id="modalCard">
+            <button id="closeModalBtn" class="close-btn" aria-label="Close modal">&times;</button>
+
+            <div id="modalHeader" class="modal-header">
+                <div id="modalHeaderArt" class="modal-header-art"></div>
+                <div class="modal-header-scrim"></div>
+                <div class="modal-title-wrap">
+                    <h2 id="modalTitle" class="modal-title"></h2>
+                    <div id="modalSubtitle" class="modal-subtitle"></div>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                <div class="qr-section">
+                    <div class="qr-frame">
+                        <img id="modalQrImg" src="" alt="Game QR Code">
+                    </div>
+                    <span class="qr-caption">Scan with your phone to open or download</span>
+                </div>
+
+                <div class="modal-actions">
+                    <a id="modalPlayBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">
+                        Download / Play
+                    </a>
+                    <button id="copyLinkBtn" class="btn btn-secondary" type="button">
+                        Copy Link
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // 8 Diverse Roblox-style games with custom CSS gradients and inline SVG artwork
+            const games = [
+                {
+                    id: 'mcdonaldsobby',
+                    title: 'Escape McDonald's Obby!',
+                    category: 'Obby',
+                    url: 'https://files.catbox.moe/72bveo.rbxlx',
+                    gradient: 'linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)',
+                    svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18 46L50 18L82 46V82C82 85.3 79.3 88 76 88H24C20.7 88 18 85.3 18 82V46Z" fill="#ffffff"/>
+                        <path d="M10 48L50 13L90 48" stroke="#e0f2fe" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="40" y="56" width="20" height="32" rx="4" fill="#1d4ed8"/>
+                        <circle cx="54" cy="72" r="2.5" fill="#93c5fd"/>
+                    </svg>`
+                },
+                {
+                    id: 'blox-fruits',
+                    title: 'Blox Fruits',
+                    category: 'Adventure',
+                    url: 'https://www.roblox.com/games/2753915549/Blox-Fruits',
+                    gradient: 'linear-gradient(135deg, #f97316 0%, #ec4899 100%)',
+                    svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="56" r="28" fill="#ffffff"/>
+                        <path d="M50 28C50 18 60 12 68 14C66 22 58 28 50 28Z" fill="#dcfce7"/>
+                        <path d="M50 28V16" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M36 52C40 44 48 44 50 52C52 44 60 44 64 52" stroke="#f97316" stroke-width="4.5" stroke-linecap="round"/>
+                        <path d="M40 66C46 72 54 72 60 66" stroke="#ec4899" stroke-width="4.5" stroke-linecap="round"/>
+                    </svg>`
+                },
+                {
+                    id: 'adopt-me',
+                    title: 'Adopt Me!',
+                    category: 'Simulation',
+                    url: 'https://www.roblox.com/games/920587237/Adopt-Me',
+                    gradient: 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)',
+                    svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="30" cy="36" r="10" fill="#ffffff"/>
+                        <circle cx="50" cy="24" r="10" fill="#ffffff"/>
+                        <circle cx="70" cy="36" r="10" fill="#ffffff"/>
+                        <ellipse cx="50" cy="64" rx="24" ry="20" fill="#ffffff"/>
+                        <circle cx="42" cy="60" r="3" fill="#0f766e"/>
+                        <circle cx="58" cy="60" r="3" fill="#0f766e"/>
+                        <path d="M46 68L50 72L54 68" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>`
+                },
+                {
+                    id: 'doors',
+                    title: 'DOORS',
+                    category: 'Horror',
+                    url: 'https://www.roblox.com/games/6516141723/DOORS',
+                    gradient: 'linear-gradient(135deg, #7c2d12 0%, #1f2937 100%)',
+                    svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="26" y="14" width="48" height="72" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="4"/>
+                        <rect x="34" y="22" width="32" height="26" rx="3" fill="#78350f"/>
+                        <rect x="34" y="54" width="32" height="24" rx="3" fill="#78350f"/>
+                        <circle cx="62" cy="50" r="4" fill="#fbbf24"/>
+                    </svg>`
+                },
+                {
+                    id: 'jailbreak',
+                    title: 'Jailbreak',
+                    category: 'Action',
+                    url: 'https://www.roblox.com/games/606849621/Jailbreak',
+                    gradient: 'linear-gradient(135deg, #4338ca 0%, #ef4444 100%)',
+                    svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M22 60L30 38H70L78 60V74H22V60Z" fill="#ffffff"/>
+                        <circle cx="34" cy="74" r="9" fill="#1e293b" stroke="#ffffff" stroke-width="3"/>
+                        <circle cx="66" cy="74" r="9" fill="#1e293b" stroke="#ffffff" stroke-width="3"/>
+                        <rect x="38" y="30" width="24" height="8" rx="4" fill="#38bdf8"/>
+                        <path d="M50 30V38" stroke="#ef4444" stroke-width="8"/>
+                    </svg>`
+                },
+                {
+                    id: 'tower-of-hell',
+                    title: 'Tower of Hell',
+                    category: 'Obby',
+                    url: 'https://www.roblox.com/games/1962086868/Tower-of-Hell',
+                    gradient: 'linear-gradient(135deg, #8b5cf6 0%, #f43f5e 100%)',
+                    svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="26" y="70" width="48" height="14" rx="4" fill="#ffffff"/>
+                        <rect x="32" y="50" width="36" height="14" rx="4" fill="#fde047"/>
+                        <rect x="38" y="30" width="24" height="14" rx="4" fill="#67e8f9"/>
+                        <path d="M50 12L58 26H42L50 12Z" fill="#ffffff"/>
+                    </svg>`
+                },
+                {
+                    id: 'blade-ball',
+                    title: 'Blade Ball',
+                    category: 'Combat',
+                    url: 'https://www.roblox.com/games/13772394625/Blade-Ball',
+                    gradient: 'linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)',
+                    svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="26" fill="#ffffff"/>
+                        <circle cx="50" cy="50" r="14" fill="#38bdf8"/>
+                        <path d="M16 84L84 16" stroke="#e0f2fe" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M22 22L36 36" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/>
+                    </svg>`
+                },
+                {
+                    id: 'dti',
+                    title: 'Dress To Impress',
+                    category: 'Fashion',
+                    url: 'https://www.roblox.com/games/15101393044/Dress-To-Impress',
+                    gradient: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+                    svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M50 14L60 36L84 42L66 58L70 82L50 70L30 82L34 58L16 42L40 36L50 14Z" fill="#ffffff"/>
+                        <circle cx="50" cy="50" r="10" fill="#f472b6"/>
+                    </svg>`
+                }
+            ];
+
+            // State
+            let selectedIndex = 0;
+            let activeGame = null;
+            let copyTimeout = null;
+
+            // DOM Elements
+            const clockEl = document.getElementById('clock');
+            const gameRowEl = document.getElementById('gameRow');
+            const selectedTitleEl = document.getElementById('selectedTitle');
+            const selectedCategoryEl = document.getElementById('selectedCategory');
+
+            const modalEl = document.getElementById('gameModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const modalHeaderEl = document.getElementById('modalHeader');
+            const modalHeaderArtEl = document.getElementById('modalHeaderArt');
+            const modalTitleEl = document.getElementById('modalTitle');
+            const modalSubtitleEl = document.getElementById('modalSubtitle');
+            const modalQrImgEl = document.getElementById('modalQrImg');
+            const modalPlayBtnEl = document.getElementById('modalPlayBtn');
+            const copyLinkBtnEl = document.getElementById('copyLinkBtn');
+
+            // Update Digital Clock
+            function updateClock() {
+                const now = new Date();
+                let hours = now.getHours();
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                hours = hours % 12 || 12;
+                clockEl.textContent = `${hours}:${minutes} ${ampm}`;
+            }
+
+            // Render Horizontal Row of Tiles
+            function renderGames() {
+                gameRowEl.innerHTML = games.map((game, idx) => `
+                    <button
+                        type="button"
+                        class="game-tile ${idx === selectedIndex ? 'selected' : ''}"
+                        data-index="${idx}"
+                        style="background: ${game.gradient};"
+                        aria-label="${game.title}"
+                    >
+                        <div class="tile-art">${game.svg}</div>
+                        <div class="tile-badge">
+                            <span>${game.category}</span>
+                        </div>
+                    </button>
+                `).join('');
+
+                // Attach click listeners
+                const tiles = gameRowEl.querySelectorAll('.game-tile');
+                tiles.forEach((tile) => {
+                    tile.addEventListener('click', () => {
+                        const idx = Number(tile.dataset.index);
+                        if (idx === selectedIndex) {
+                            openModal(games[idx]);
+                        } else {
+                            setSelected(idx, true);
+                            openModal(games[idx]);
+                        }
+                    });
+                });
+
+                updateSelectedHeader();
+            }
+
+            function updateSelectedHeader() {
+                const game = games[selectedIndex];
+                if (!game) return;
+                selectedTitleEl.textContent = game.title;
+                selectedCategoryEl.textContent = game.category;
+            }
+
+            function setSelected(index, scrollIntoView = true) {
+                const clamped = Math.max(0, Math.min(games.length - 1, index));
+                selectedIndex = clamped;
+
+                const tiles = gameRowEl.querySelectorAll('.game-tile');
+                tiles.forEach((tile, idx) => {
+                    tile.classList.toggle('selected', idx === selectedIndex);
+                });
+
+                updateSelectedHeader();
+
+                if (scrollIntoView && tiles[selectedIndex]) {
+                    tiles[selectedIndex].scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest',
+                        inline: 'center'
+                    });
+                }
+            }
+
+            // Modal Functions
+            function openModal(game) {
+                if (!game) return;
+                activeGame = game;
+
+                modalHeaderEl.style.background = game.gradient;
+                modalHeaderArtEl.innerHTML = game.svg;
+                modalTitleEl.textContent = game.title;
+                modalSubtitleEl.textContent = game.category;
+                modalPlayBtnEl.href = game.url;
+
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(game.url)}`;
+                modalQrImgEl.src = qrUrl;
+                modalQrImgEl.alt = `QR Code for ${game.title}`;
+
+                copyLinkBtnEl.textContent = 'Copy Link';
+                modalEl.classList.add('open');
+            }
+
+            function closeModal() {
+                modalEl.classList.remove('open');
+                activeGame = null;
+            }
+
+            // Reliable clipboard copy for iframe environments
+            function copyActiveLink() {
+                if (!activeGame) return;
+                const url = activeGame.url;
+
+                const textarea = document.createElement('textarea');
+                textarea.value = url;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+
+                try {
+                    document.execCommand('copy');
+                } catch (err) {
+                    // Fallback silently
+                } finally {
+                    document.body.removeChild(textarea);
+                }
+
+                copyLinkBtnEl.textContent = 'Copied!';
+                if (copyTimeout) clearTimeout(copyTimeout);
+                copyTimeout = setTimeout(() => {
+                    copyLinkBtnEl.textContent = 'Copy Link';
+                }, 1800);
+            }
+
+            // Event Listeners
+            closeModalBtn.addEventListener('click', closeModal);
+            modalEl.addEventListener('click', (e) => {
+                if (e.target === modalEl) {
+                    closeModal();
+                }
+            });
+            copyLinkBtnEl.addEventListener('click', copyActiveLink);
+
+            // Mouse wheel horizontal scroll on game row
+            gameRowEl.addEventListener('wheel', (e) => {
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.preventDefault();
+                    gameRowEl.scrollLeft += e.deltaY * 1.4;
+                }
+            }, { passive: false });
+
+            // Keyboard Navigation
+            window.addEventListener('keydown', (e) => {
+                const isModalOpen = modalEl.classList.contains('open');
+
+                if (e.key === 'Escape' && isModalOpen) {
+                    e.preventDefault();
+                    closeModal();
+                    return;
+                }
+
+                if (isModalOpen) return;
+
+                if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setSelected(selectedIndex + 1, true);
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setSelected(selectedIndex - 1, true);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    openModal(games[selectedIndex]);
+                }
+            });
+
+            // Initialize
+            updateClock();
+            setInterval(updateClock, 10000);
+            renderGames();
+        })();
+    </script>
+</body>
+</html>
