@@ -87,7 +87,6 @@
             min-height: 44px;
             display: flex;
             align-items: baseline;
-            gap: 14px;
         }
 
         .selected-title {
@@ -96,12 +95,6 @@
             color: var(--accent);
             letter-spacing: -0.01em;
             transition: opacity 0.2s ease;
-        }
-
-        .selected-category {
-            font-size: 0.95rem;
-            font-weight: 500;
-            color: var(--text-muted);
         }
 
         /* Horizontal Switch-Style Game Row */
@@ -182,21 +175,6 @@
             height: 100%;
         }
 
-        .tile-badge {
-            position: absolute;
-            left: 12px;
-            right: 12px;
-            bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: rgba(255, 255, 255, 0.92);
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-            pointer-events: none;
-        }
-
         /* Modal Overlay */
         .modal-overlay {
             position: fixed;
@@ -274,12 +252,6 @@
             font-weight: 800;
             color: var(--text-main);
             letter-spacing: -0.02em;
-        }
-
-        .modal-subtitle {
-            font-size: 0.85rem;
-            color: rgba(255, 255, 255, 0.78);
-            margin-top: 2px;
         }
 
         .close-btn {
@@ -434,8 +406,7 @@
     <!-- Main Switch-Style Horizontal Row -->
     <main>
         <div class="selected-header">
-            <h1 id="selectedTitle" class="selected-title">Brookhaven RP</h1>
-            <span id="selectedCategory" class="selected-category">Roleplay</span>
+            <h1 id="selectedTitle" class="selected-title"></h1>
         </div>
 
         <div id="gameRow" class="game-row" role="list" aria-label="Games list"></div>
@@ -451,7 +422,6 @@
                 <div class="modal-header-scrim"></div>
                 <div class="modal-title-wrap">
                     <h2 id="modalTitle" class="modal-title"></h2>
-                    <div id="modalSubtitle" class="modal-subtitle"></div>
                 </div>
             </div>
 
@@ -477,12 +447,10 @@
 
     <script>
         (function () {
-            // 8 Diverse Roblox-style games with custom CSS gradients and inline SVG artwork
             const games = [
                 {
                     id: 'mcdonaldsobby',
-                    title: 'Escape McDonald's Obby!',
-                    category: 'Obby',
+                    title: "Escape McDonald's Obby!",
                     url: 'https://files.catbox.moe/72bveo.rbxlx',
                     gradient: 'linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)',
                     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -495,7 +463,6 @@
                 {
                     id: 'blox-fruits',
                     title: 'Blox Fruits',
-                    category: 'Adventure',
                     url: 'https://www.roblox.com/games/2753915549/Blox-Fruits',
                     gradient: 'linear-gradient(135deg, #f97316 0%, #ec4899 100%)',
                     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -509,7 +476,6 @@
                 {
                     id: 'adopt-me',
                     title: 'Adopt Me!',
-                    category: 'Simulation',
                     url: 'https://www.roblox.com/games/920587237/Adopt-Me',
                     gradient: 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)',
                     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -525,7 +491,6 @@
                 {
                     id: 'doors',
                     title: 'DOORS',
-                    category: 'Horror',
                     url: 'https://www.roblox.com/games/6516141723/DOORS',
                     gradient: 'linear-gradient(135deg, #7c2d12 0%, #1f2937 100%)',
                     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -538,7 +503,6 @@
                 {
                     id: 'jailbreak',
                     title: 'Jailbreak',
-                    category: 'Action',
                     url: 'https://www.roblox.com/games/606849621/Jailbreak',
                     gradient: 'linear-gradient(135deg, #4338ca 0%, #ef4444 100%)',
                     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -552,7 +516,6 @@
                 {
                     id: 'tower-of-hell',
                     title: 'Tower of Hell',
-                    category: 'Obby',
                     url: 'https://www.roblox.com/games/1962086868/Tower-of-Hell',
                     gradient: 'linear-gradient(135deg, #8b5cf6 0%, #f43f5e 100%)',
                     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -565,7 +528,6 @@
                 {
                     id: 'blade-ball',
                     title: 'Blade Ball',
-                    category: 'Combat',
                     url: 'https://www.roblox.com/games/13772394625/Blade-Ball',
                     gradient: 'linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)',
                     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -578,7 +540,6 @@
                 {
                     id: 'dti',
                     title: 'Dress To Impress',
-                    category: 'Fashion',
                     url: 'https://www.roblox.com/games/15101393044/Dress-To-Impress',
                     gradient: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
                     svg: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -597,14 +558,12 @@
             const clockEl = document.getElementById('clock');
             const gameRowEl = document.getElementById('gameRow');
             const selectedTitleEl = document.getElementById('selectedTitle');
-            const selectedCategoryEl = document.getElementById('selectedCategory');
 
             const modalEl = document.getElementById('gameModal');
             const closeModalBtn = document.getElementById('closeModalBtn');
             const modalHeaderEl = document.getElementById('modalHeader');
             const modalHeaderArtEl = document.getElementById('modalHeaderArt');
             const modalTitleEl = document.getElementById('modalTitle');
-            const modalSubtitleEl = document.getElementById('modalSubtitle');
             const modalQrImgEl = document.getElementById('modalQrImg');
             const modalPlayBtnEl = document.getElementById('modalPlayBtn');
             const copyLinkBtnEl = document.getElementById('copyLinkBtn');
@@ -630,9 +589,6 @@
                         aria-label="${game.title}"
                     >
                         <div class="tile-art">${game.svg}</div>
-                        <div class="tile-badge">
-                            <span>${game.category}</span>
-                        </div>
                     </button>
                 `).join('');
 
@@ -641,12 +597,8 @@
                 tiles.forEach((tile) => {
                     tile.addEventListener('click', () => {
                         const idx = Number(tile.dataset.index);
-                        if (idx === selectedIndex) {
-                            openModal(games[idx]);
-                        } else {
-                            setSelected(idx, true);
-                            openModal(games[idx]);
-                        }
+                        setSelected(idx, true);
+                        openModal(games[idx]);
                     });
                 });
 
@@ -657,7 +609,6 @@
                 const game = games[selectedIndex];
                 if (!game) return;
                 selectedTitleEl.textContent = game.title;
-                selectedCategoryEl.textContent = game.category;
             }
 
             function setSelected(index, scrollIntoView = true) {
@@ -688,7 +639,6 @@
                 modalHeaderEl.style.background = game.gradient;
                 modalHeaderArtEl.innerHTML = game.svg;
                 modalTitleEl.textContent = game.title;
-                modalSubtitleEl.textContent = game.category;
                 modalPlayBtnEl.href = game.url;
 
                 const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(game.url)}`;
